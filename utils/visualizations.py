@@ -27,17 +27,78 @@ def plot_rules(rules, n=10):
     fig.tight_layout()
     return fig
 
+
 def plot_clusters(result):
-    fig, ax = plt.subplots(figsize=(7, 4))
-    if {"total_spend", "purchase_count"}.issubset(result.columns):
-        for cluster in sorted(result["cluster"].unique()):
-            subset = result[result["cluster"] == cluster]
-            ax.scatter(subset["purchase_count"], subset["total_spend"], label=f"Cluster {cluster}", alpha=0.7)
-        ax.set_xlabel("Number of transactions")
-        ax.set_ylabel("Total spend")
-        ax.legend()
-    else:
-        ax.text(0.5, 0.5, "Not enough features to plot", ha="center", va="center")
-    ax.set_title("Customer segments")
+    import matplotlib.pyplot as plt
+    from sklearn.decomposition import PCA
+    from sklearn.preprocessing import StandardScaler
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+
+    # Get numerical customer features, excluding the cluster label
+    feature_cols = result.select_dtypes(include="number").columns.drop(
+        "cluster", errors="ignore"
+    )
+
+    if len(feature_cols) < 2 or len(result) < 2:
+        ax.text(
+            0.5, 0.5,
+            "Not enough data to display clusters",
+            ha="center", va="center"
+        )
+        ax.axis("off")
+        return fig
+
+    # Prepare and scale the data
+    X = result[feature_cols].copy()
+    X = X.replace([float("inf"), float("-inf")], float("nan"))
+    X = X.fillna(X.median()).fillna(0)
+
+    X_scaled = StandardScaler().fit_transform(X)
+
+    # Reduce features to two dimensions
+    pca = PCA(n_components=2)
+    coordinates = pca.fit_transform(X_scaled)
+
+    # Create plotting dataframe
+    plot_data = result[["cluster"]].copy()
+    plot_data["PC1"] = coordinates[:, 0]
+    plot_data["PC2"] = coordinates[:, 1]
+
+    # Plot each cluster separately
+    for cluster in sorted(plot_data["cluster"].unique()):
+        subset = plot_data[plot_data["cluster"] == cluster]
+
+        ax.scatter(
+            subset["PC1"],
+            subset["PC2"],
+            label=f"Cluster {cluster}",
+            alpha=0.7,
+            s=35,
+            edgecolors="white",
+            linewidths=0.4
+        )
+
+        # Calculate and display cluster centre
+        center_x = subset["PC1"].mean()
+        center_y = subset["PC2"].mean()
+
+        ax.scatter(
+            center_x,
+            center_y,
+            marker="X",
+            s=180,
+            edgecolors="black",
+            linewidths=1,
+            zorder=5
+        )
+
+    ax.set_title("Customer Segmentation - Cluster Map")
+    ax.set_xlabel("Principal Component 1")
+    ax.set_ylabel("Principal Component 2")
+    ax.legend(title="Clusters")
+    ax.grid(alpha=0.2)
+
     fig.tight_layout()
     return fig
+

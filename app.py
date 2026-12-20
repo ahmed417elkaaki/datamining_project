@@ -194,7 +194,14 @@ with tab3:
             x.metric("Customers clustered", f"{len(result):,}")
             y.metric("Clusters", result["cluster"].nunique())
             z.metric("Silhouette score", f"{metrics['silhouette']:.3f}" if metrics["silhouette"] is not None else "N/A")
-            st.pyplot(plot_clusters(result), clear_figure=True)
+            st.subheader("Customer Cluster Map")
+            st.caption(
+                "Each point represents a customer. "
+                "Colours indicate customer segments, while X markers "
+                "represent cluster centres."
+                )
+
+st.pyplot(plot_clusters(result), clear_figure=True)
             st.markdown("**Cluster profiles**")
             profile = result.groupby("cluster").mean(numeric_only=True).round(2)
             st.dataframe(profile, use_container_width=True)
