@@ -199,9 +199,8 @@ with tab3:
                 "Each point represents a customer. "
                 "Colours indicate customer segments, while X markers "
                 "represent cluster centres."
-                )
-
-st.pyplot(plot_clusters(result), clear_figure=True)
+            )
+            st.pyplot(plot_clusters(result), clear_figure=True)
             st.markdown("**Cluster profiles**")
             profile = result.groupby("cluster").mean(numeric_only=True).round(2)
             st.dataframe(profile, use_container_width=True)
