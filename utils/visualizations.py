@@ -93,9 +93,13 @@ def plot_clusters(result):
             zorder=5
         )
 
-    ax.set_title("Customer Segmentation - Cluster Map")
-    ax.set_xlabel("Principal Component 1")
-    ax.set_ylabel("Principal Component 2")
+    ax.set_title("Customer Segmentation Map")
+    ax.set_xlabel(
+    f"Customer Behaviour Dimension 1 ({explained[0]:.1f}%)"
+    )
+    ax.set_ylabel(
+    f"Customer Behaviour Dimension 2 ({explained[1]:.1f}%)"
+    )
     ax.legend(title="Clusters")
     ax.grid(alpha=0.2)
 
