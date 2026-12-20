@@ -166,46 +166,85 @@ with tab2:
                 st.dataframe(rules, use_container_width=True, hide_index=True)
                 st.download_button("Download association rules CSV", rules.to_csv(index=False).encode(), "association_rules.csv", "text/csv")
 
+
 with tab3:
     st.subheader("Group customers by purchasing behaviour")
+
     if not mapping["customer"]:
         st.warning("Select a Customer ID column to use K-Means.")
+
     elif not mapping["quantity"] and not mapping["price"]:
-        st.warning("Select Quantity or Unit price so customer purchasing features can be calculated.")
+        st.warning(
+            "Select Quantity or Unit price so customer purchasing "
+            "features can be calculated."
+        )
+
     else:
-        k1,k2 = st.columns(2)
+        k1, k2 = st.columns(2)
+
         k = k1.slider("Number of clusters (K)", 2, 8, 3)
         scale = k2.checkbox("Standardize features", value=True)
+
         if st.button("Run K-Means", type="primary", key="run_kmeans"):
             with st.spinner("Building customer features and clustering..."):
                 try:
                     features = build_customer_features(data)
                     labels, centers, metrics = run_kmeans(features, k, scale)
+
                     result = features.copy()
                     result["cluster"] = labels
+
                     st.session_state["cluster_result"] = result
                     st.session_state["cluster_metrics"] = metrics
+
                 except Exception as e:
                     st.error(f"K-Means could not run: {e}")
+
         if "cluster_result" in st.session_state:
             result = st.session_state["cluster_result"]
             metrics = st.session_state["cluster_metrics"]
-            x,y,z = st.columns(3)
+
+            x, y, z = st.columns(3)
+
             x.metric("Customers clustered", f"{len(result):,}")
             y.metric("Clusters", result["cluster"].nunique())
-            z.metric("Silhouette score", f"{metrics['silhouette']:.3f}" if metrics["silhouette"] is not None else "N/A")
+
+            z.metric(
+                "Silhouette score",
+                f"{metrics['silhouette']:.3f}"
+                if metrics["silhouette"] is not None
+                else "N/A"
+            )
+
             st.subheader("Customer Cluster Map")
+
             st.caption(
                 "Each point represents a customer. "
                 "Colours indicate customer segments, while X markers "
                 "represent cluster centres."
             )
+
             st.pyplot(plot_clusters(result), clear_figure=True)
+
             st.markdown("**Cluster profiles**")
-            profile = result.groupby("cluster").mean(numeric_only=True).round(2)
+
+            profile = result.groupby("cluster").mean(
+                numeric_only=True
+            ).round(2)
+
             st.dataframe(profile, use_container_width=True)
+
             st.markdown("**Customer assignments**")
-            st.dataframe(result.reset_index(names="customer_id"), use_container_width=True)
-            st.download_button("Download customer segments CSV", result.reset_index(names="customer_id").to_csv(index=False).encode(), "customer_segments.csv", "text/csv")
+
+            assignments = result.reset_index(names="customer_id")
+
+            st.dataframe(assignments, use_container_width=True)
+
+            st.download_button(
+                "Download customer segments CSV",
+                assignments.to_csv(index=False).encode(),
+                "customer_segments.csv",
+                "text/csv"
+            )
 
 st.caption("Retail Mining Studio · Educational data mining project")
