@@ -1,5 +1,6 @@
 import streamlit as st
 import pandas as pd
+import io
 from modules.preprocessing import clean_transactions, detect_columns
 from modules.apriori import run_apriori
 from modules.clustering import build_customer_features, run_kmeans
@@ -11,17 +12,17 @@ st.caption("Upload retail transactions, discover product associations, and segme
 
 with st.sidebar:
     st.header("1. Upload data")
-    uploaded = st.file_uploader("Choose a retail CSV file", type=["csv"])
+    uploaded = st.file_uploader("Choose a retail data file", type=["csv", "xls", "xlsx"])
     st.caption("Expected fields: invoice/transaction ID, product, quantity, price, and optionally customer ID/date.")
     st.divider()
     st.header("2. Data options")
     st.caption("You can map your own column names after uploading.")
 
 if uploaded is None:
-    st.info("Upload a CSV file to get started.")
+    st.info("Upload a CSV or Excel file (.csv, .xls, .xlsx) to get started.")
     st.markdown("""
     **Quick start**
-    1. Use the included `sample_data/online_retail_sample.csv`, or upload your own CSV.
+    1. Use the included `sample_data/online_retail_sample.csv`, or upload your own CSV or Excel file.
     2. Confirm the detected column mappings.
     3. Explore product associations with Apriori or customer segments with K-Means.
 
@@ -32,9 +33,29 @@ if uploaded is None:
     st.stop()
 
 try:
-    raw = pd.read_csv(uploaded)
+    file_name = uploaded.name.lower()
+    file_bytes = io.BytesIO(uploaded.getvalue())
+
+    if file_name.endswith(".csv"):
+        # Try common encodings for CSV files exported from Excel.
+        try:
+            raw = pd.read_csv(file_bytes, encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            file_bytes.seek(0)
+            raw = pd.read_csv(file_bytes, encoding="latin1")
+
+    elif file_name.endswith(".xls"):
+        raw = pd.read_excel(file_bytes, engine="xlrd")
+
+    elif file_name.endswith(".xlsx"):
+        raw = pd.read_excel(file_bytes, engine="openpyxl")
+
+    else:
+        st.error("Unsupported file type. Please upload a .csv, .xls, or .xlsx file.")
+        st.stop()
+
 except Exception as e:
-    st.error(f"Could not read this CSV: {e}")
+    st.error(f"Could not read the uploaded file: {e}")
     st.stop()
 
 if raw.empty:
