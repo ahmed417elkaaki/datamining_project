@@ -92,7 +92,7 @@ def plot_clusters(result):
             linewidths=1,
             zorder=5
         )
-
+    explained = pca.explained_variance_ratio_ * 100
     ax.set_title("Customer Segmentation Map")
     ax.set_xlabel(
     f"Customer Behaviour Dimension 1 ({explained[0]:.1f}%)"
